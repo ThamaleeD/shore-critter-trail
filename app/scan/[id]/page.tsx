@@ -6,6 +6,12 @@
 
 import { Suspense } from "react";
 import ScanRevealLoader from "@/components/scan/ScanRevealLoader";
+import { SAMPLE_SPOTS } from "@/lib/trail-data";
+
+// one ready-made page per mural (/scan/s1 ... /scan/s5), so the app also works as plain files
+export function generateStaticParams() {
+  return SAMPLE_SPOTS.map((s) => ({ id: s.id }));
+}
 
 // Reading which mural was scanned (the "s3" part of the link) happens inside <Suspense>,
 // so the page shell shows straight away while that's worked out.

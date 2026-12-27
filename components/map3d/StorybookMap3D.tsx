@@ -22,7 +22,7 @@ import LabelProjector, { type LabelAnchor } from "../three/map/LabelProjector";
 import PopOutReveal from "../three/collect/PopOutReveal";
 import { orderStops } from "../map/mapDrawing";
 import { LABELS, MAP_CREDIT, type Pt } from "@/lib/north-shore-map";
-import { SAMPLE_PLAYER_POSITION, SAMPLE_SHOPS, SAMPLE_SPOTS } from "@/lib/trail-data";
+import { SAMPLE_PLAYER_POSITION, SAMPLE_SHOPS, SAMPLE_SPOTS, type MuralSpot, type Shop } from "@/lib/trail-data";
 
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SKY = "#D6E6EE"; // hazy sky blue at the edges of the map
@@ -64,33 +64,48 @@ function CompassUpdater({ needle }: { needle: React.RefObject<HTMLDivElement | n
   return null;
 }
 
-export default function StorybookMap3D() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+// Two ways to use the map:
+//  - on its own (the /map page): it keeps track of everything itself
+//  - embedded in the main app: pass spots/shops/selectedId/onSelect, and the app shows the cards,
+//    clues and the collect show itself (the map just draws and reports taps)
+type Props = {
+  spots?: MuralSpot[];
+  shops?: Shop[];
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
+};
+
+export default function StorybookMap3D({ spots: spotsProp, shops: shopsProp, selectedId: selectedProp, onSelect }: Props = {}) {
+  const embedded = !!onSelect;
+  const [ownSelectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = embedded ? (selectedProp ?? null) : ownSelectedId;
+  const SHOPS = shopsProp ?? SAMPLE_SHOPS;
   const [collectedIds, setCollectedIds] = useState(() => new Set(SAMPLE_SPOTS.filter((s) => s.collected).map((s) => s.id)));
   const [collectingId, setCollectingId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
 
   const stops = useMemo(
-    () => orderStops(SAMPLE_SPOTS, SAMPLE_PLAYER_POSITION).map((s) => ({ ...s, collected: collectedIds.has(s.id) })),
-    [collectedIds],
+    () => (spotsProp ? orderStops(spotsProp, SAMPLE_PLAYER_POSITION) : orderStops(SAMPLE_SPOTS, SAMPLE_PLAYER_POSITION).map((s) => ({ ...s, collected: collectedIds.has(s.id) }))),
+    [collectedIds, spotsProp],
   );
   const trailPoints = useMemo(() => stops.map((s) => s.position), [stops]);
   const selectedStop = stops.find((s) => s.id === selectedId) ?? null;
-  const selectedShop = SAMPLE_SHOPS.find((s) => s.id === selectedId) ?? null;
+  const selectedShop = SHOPS.find((s) => s.id === selectedId) ?? null;
   const collectingStop = stops.find((s) => s.id === collectingId) ?? null;
   const collectedCount = stops.filter((s) => s.collected).length;
   const focus = selectedStop?.position ?? selectedShop?.position ?? null;
 
-  const keepClear = useMemo<Pt[]>(() => [...SAMPLE_SPOTS.map((s) => s.position), ...SAMPLE_SHOPS.map((s) => s.position)], []);
+  // buildings and trees stay out of these spots (worked out once, so the town isn't rebuilt on every change)
+  const [keepClear] = useState<Pt[]>(() => [...(spotsProp ?? SAMPLE_SPOTS).map((s) => s.position), ...SHOPS.map((s) => s.position)]);
 
   // place names and critter names float over the map as paper labels
   const tagElements = useRef(new Map<string, HTMLElement>());
   const anchors = useMemo<LabelAnchor[]>(
     () => [
       ...LABELS.map((l) => ({ id: `label-${l.text}`, position: [l.position[0], 0.3, l.position[1]] as [number, number, number] })),
-      ...SAMPLE_SPOTS.map((s) => ({ id: `spot-${s.id}`, position: [s.position[0], 0, s.position[1]] as [number, number, number] })),
+      ...stops.map((s) => ({ id: `spot-${s.id}`, position: [s.position[0], 0, s.position[1]] as [number, number, number] })),
     ],
-    [],
+    [stops],
   );
   const registerTag = (id: string) => (el: HTMLElement | null) => {
     if (el) tagElements.current.set(id, el);
@@ -104,14 +119,15 @@ export default function StorybookMap3D() {
     setCollectedIds((prev) => new Set(prev).add(id));
     setCollectingId(null);
   }
-  function choose(id: string) {
-    setSelectedId(id);
+  function choose(id: string | null) {
+    if (onSelect) onSelect(id);
+    else setSelectedId(id);
     setListOpen(false);
   }
 
   return (
     <div className="relative h-full w-full overflow-clip select-none" style={{ background: SKY }}>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 190, 10], fov: 42, near: 0.5, far: 700 }} onPointerMissed={() => setSelectedId(null)}>
+      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 190, 10], fov: 42, near: 0.5, far: 700 }} onPointerMissed={() => choose(null)}>
         <color attach="background" args={[SKY]} />
         <fog attach="fog" args={[SKY, 150, 320]} />
         <hemisphereLight args={["#FFFDF6", "#D9C9A3", 1.1]} />
@@ -119,7 +135,7 @@ export default function StorybookMap3D() {
 
         <StorybookWorld keepClear={keepClear} />
         <TrailDots points={trailPoints} />
-        {SAMPLE_SHOPS.map((shop) => (
+        {SHOPS.map((shop) => (
           <PopShop key={shop.id} shop={shop} selected={shop.id === selectedId} onTap={() => choose(shop.id)} />
         ))}
         {stops.map((stop, i) => (
@@ -181,8 +197,8 @@ export default function StorybookMap3D() {
         </div>
       </div>
 
-      {/* critter list */}
-      <div className="absolute left-4 top-4 flex flex-col items-start gap-2" style={{ fontFamily: SERIF }}>
+      {/* critter list (the main app has its own panel instead) */}
+      <div className={`absolute left-4 top-4 flex-col items-start gap-2 ${embedded ? "hidden" : "flex"}`} style={{ fontFamily: SERIF }}>
         <button
           onClick={() => setListOpen(!listOpen)}
           aria-expanded={listOpen}
@@ -207,13 +223,13 @@ export default function StorybookMap3D() {
         )}
       </div>
 
-      {!selectedStop && !selectedShop && (
+      {(embedded || (!selectedStop && !selectedShop)) && (
         <p className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#6B5137]/40 bg-[#FBF3DF]/90 px-3 py-1 text-xs italic text-[#4A3826]" style={{ fontFamily: SERIF }}>
           Drag to explore · right-drag to tilt · tap a stop
         </p>
       )}
 
-      {selectedStop && (
+      {!embedded && selectedStop && (
         <InfoCard onClose={() => setSelectedId(null)} title={`Stop ${stops.indexOf(selectedStop) + 1} · ${selectedStop.collected ? selectedStop.critterName : "???"}`}>
           <p className="text-sm italic">Hint: {selectedStop.hint}</p>
           {selectedStop.collected ? (
@@ -226,7 +242,7 @@ export default function StorybookMap3D() {
           )}
         </InfoCard>
       )}
-      {selectedShop && (
+      {!embedded && selectedShop && (
         <InfoCard onClose={() => setSelectedId(null)} title={`${selectedShop.icon} ${selectedShop.type}`}>
           <p className="text-sm italic">Draft partner · details need the business’s OK before launch</p>
           <p className="mt-3 inline-block rounded-full bg-[#F6E3B0] px-3 py-1 text-xs font-semibold text-[#7A5200]">Perk: {selectedShop.perk}</p>
@@ -237,7 +253,7 @@ export default function StorybookMap3D() {
         {MAP_CREDIT}
       </a>
 
-      {collectingStop && <PopOutReveal spot={collectingStop} number={stops.indexOf(collectingStop) + 1} total={stops.length} onDone={finishCollecting} />}
+      {!embedded && collectingStop && <PopOutReveal spot={collectingStop} number={stops.indexOf(collectingStop) + 1} total={stops.length} onDone={finishCollecting} />}
     </div>
   );
 }
