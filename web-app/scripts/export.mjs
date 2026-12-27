@@ -1,4 +1,4 @@
-// Builds the app as plain files (in out/) for GitHub Pages. Run: npm run export
+// Builds the app as plain files (in out/) for GitHub Pages (the site root). Run: npm run export
 //
 // GitHub Pages hides every folder whose name starts with "_" (a Jekyll rule), and Next.js puts all its
 // scripts in "_next/". So after building, the folder is renamed to "next-static/" and every reference
