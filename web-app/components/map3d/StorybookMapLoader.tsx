@@ -9,6 +9,6 @@ const StorybookMap3D = dynamic(() => import("./StorybookMap3D"), {
   loading: () => <p className="p-8 text-center text-sm italic text-[#6B5137]">Opening the storybook…</p>,
 });
 
-export default function StorybookMapLoader() {
-  return <StorybookMap3D />;
+export default function StorybookMapLoader(props: React.ComponentProps<typeof StorybookMap3D>) {
+  return <StorybookMap3D {...props} />;
 }
