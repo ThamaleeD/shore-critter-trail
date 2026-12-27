@@ -1,7 +1,0 @@
-:HL["/shore-critter-trail/app/next-static/static/chunks/06-vuw4ggaxsp.css","style"]
-:HL["/shore-critter-trail/app/next-static/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/shore-critter-trail/app/next-static/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap","style"]
-2:[["children",{"s":"__PAGE__","h":160}]]
-1:[["children",{"s":"map","h":96,"c":"$Q2"}]]
-0:{"b":"8wswX2fCV3MeFccWFO_Dv","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
