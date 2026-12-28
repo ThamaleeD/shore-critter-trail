@@ -952,10 +952,33 @@ export default function TrailApp() {
               <div className="mapcard card">
                 <div className="map3d">
                   <StorybookMap3D spots={spots} shops={shops} selectedId={selected} onSelect={onMapSelect} />
+                  {/* phones: the panel is below the map, so show the tapped stop right here */}
+                  {(() => {
+                    const c = byId(selected);
+                    if (!c) return null;
+                    const found = got(c.id);
+                    return (
+                      <div className="mapsheet" role="dialog" aria-label={found ? c.name : "Mystery critter"}>
+                        <button type="button" className="mapsheet-x" aria-label="Close" onClick={() => setSelected(null)}>
+                          ×
+                        </button>
+                        <div className="eyebrow">{found ? "Found ✓" : "Mystery critter"}</div>
+                        <strong>{found ? c.name : "???"}</strong>
+                        <p>{c.clue}</p>
+                        <button
+                          type="button"
+                          className="btn primary"
+                          onClick={() => document.getElementById("panel")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                        >
+                          {found ? "See this critter" : "I found it, collect"} ↓
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="mapfoot">
-                  <span>Real North Shore streets · drag to explore, right-drag or two fingers to tilt</span>
-                  <span>Tap a ? stop for its clue · tap a sign for the shop</span>
+                  <span>Real North Shore streets</span>
+                  <span>Tap a ? for its clue · tap a sign for the shop</span>
                 </div>
               </div>
               <aside className="panel card" id="panel" aria-live="polite">
