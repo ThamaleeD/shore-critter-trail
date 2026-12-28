@@ -1,5 +1,5 @@
-:HL["/shore-critter-trail/next-static/static/chunks/06-vuw4ggaxsp.css","style"]
+:HL["/shore-critter-trail/next-static/static/chunks/3s_xlrmi502-l.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"DQ-QeMYRByMt0RGqdy1x0","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"hi1M3v_KHCdSppwX0Vlp0","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
