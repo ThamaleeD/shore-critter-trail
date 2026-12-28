@@ -269,3 +269,14 @@ form.signup{display:grid;gap:12px}
 @media (max-width:720px){.trail .map3d{height:62vh;min-height:380px}}
 .trail .showlayer{position:fixed;inset:0;z-index:70}
 .trail .sticker-wrap{display:block}
+
+/* phone clue bar on the map (on wide screens the side panel shows this instead) */
+.trail .mapsheet{display:none}
+@media (max-width:900px){
+  .trail .mapsheet{display:flex;flex-direction:column;gap:4px;position:absolute;left:10px;right:10px;bottom:10px;z-index:5;
+    padding:12px 40px 12px 14px;background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .trail .mapsheet strong{font-family:Fraunces,Georgia,serif;font-size:1.1rem}
+  .trail .mapsheet p{margin:0 0 6px;font-size:.9rem;line-height:1.35}
+  .trail .mapsheet .btn{width:100%;min-height:44px}
+  .trail .mapsheet-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;font-size:1.5rem;line-height:1;color:var(--muted);cursor:pointer}
+}

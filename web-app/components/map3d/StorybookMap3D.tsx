@@ -5,7 +5,7 @@
 // Drag to move, scroll/pinch to zoom, right-drag or two fingers to tilt and turn.
 // Map data © OpenStreetMap contributors.
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { MapControls } from "@react-three/drei";
 import type { DirectionalLight } from "three";
@@ -64,6 +64,36 @@ function CompassUpdater({ needle }: { needle: React.RefObject<HTMLDivElement | n
   return null;
 }
 
+// The + / − buttons: smoothly zooms the camera in or out around the point you're looking at.
+function ZoomBridge({ request }: { request: { factor: number; key: number } }) {
+  const goal = useRef<number | null>(null);
+  useEffect(() => {
+    if (request.key > 0) goal.current = request.factor;
+  }, [request]);
+  useFrame((state, delta) => {
+    const controls = state.controls as unknown as MapControlsImpl | null;
+    if (!controls || goal.current === null) return;
+    const offset = state.camera.position.clone().sub(controls.target);
+    const len = offset.length();
+    const want = Math.min(controls.maxDistance, Math.max(controls.minDistance, len * goal.current));
+    const next = len + (want - len) * (1 - Math.exp(-delta * 8));
+    state.camera.position.copy(controls.target).add(offset.multiplyScalar(next / len));
+    goal.current = Math.abs(next - want) < 0.2 ? null : want / next;
+    controls.update();
+  });
+  return null;
+}
+
+// where the opening swoop ends: the middle of all the stops, pulled back far enough to see them all
+function trailView(points: [number, number][]): { home: [number, number]; radius: number } | null {
+  if (points.length === 0) return null;
+  const xs = points.map((p) => p[0]);
+  const zs = points.map((p) => p[1]);
+  const home: [number, number] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+  return { home, radius: Math.min(170, Math.max(60, span * 1.25 + 20)) };
+}
+
 // Two ways to use the map:
 //  - on its own (the /map page): it keeps track of everything itself
 //  - embedded in the main app: pass spots/shops/selectedId/onSelect, and the app shows the cards,
@@ -89,6 +119,10 @@ export default function StorybookMap3D({ spots: spotsProp, shops: shopsProp, sel
     [collectedIds, spotsProp],
   );
   const trailPoints = useMemo(() => stops.map((s) => s.position), [stops]);
+  const view = useMemo(() => trailView(trailPoints), [trailPoints]);
+  const [homeKey, setHomeKey] = useState(0);
+  const [zoomRequest, setZoomRequest] = useState({ factor: 1, key: 0 });
+  const zoom = (factor: number) => setZoomRequest((r) => ({ factor, key: r.key + 1 }));
   const selectedStop = stops.find((s) => s.id === selectedId) ?? null;
   const selectedShop = SHOPS.find((s) => s.id === selectedId) ?? null;
   const collectingStop = stops.find((s) => s.id === collectingId) ?? null;
@@ -147,7 +181,8 @@ export default function StorybookMap3D({ spots: spotsProp, shops: shopsProp, sel
         <CompassUpdater needle={needle} />
 
         <MapControls makeDefault minDistance={12} maxDistance={180} minPolarAngle={0.15} maxPolarAngle={1.1} screenSpacePanning={false} />
-        <CameraRig focus={focus} />
+        <CameraRig focus={focus} home={view?.home} homeRadius={view?.radius} homeKey={homeKey} />
+        <ZoomBridge request={zoomRequest} />
       </Canvas>
 
       {/* floating paper labels */}
@@ -223,9 +258,33 @@ export default function StorybookMap3D({ spots: spotsProp, shops: shopsProp, sel
         )}
       </div>
 
+      {/* zoom + "see the whole trail" buttons, big enough for a thumb */}
+      <div className="absolute left-3 top-3 flex flex-col overflow-clip rounded-xl border-2 border-[#6B5137] bg-[#FBF3DF] shadow" style={embedded ? undefined : { top: "auto", bottom: "6rem" }}>
+        <button type="button" aria-label="Zoom in" onClick={() => zoom(0.6)} className="h-11 w-11 text-2xl font-bold leading-none text-[#4A3826] active:bg-[#6B5137]/15">
+          +
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoom(1.6)} className="h-11 w-11 border-t border-[#6B5137]/40 text-2xl font-bold leading-none text-[#4A3826] active:bg-[#6B5137]/15">
+          −
+        </button>
+        <button
+          type="button"
+          aria-label="Show the whole trail"
+          title="Show the whole trail"
+          onClick={() => {
+            choose(null);
+            setHomeKey((k) => k + 1);
+          }}
+          className="flex h-11 w-11 items-center justify-center border-t border-[#6B5137]/40 text-[#4A3826] active:bg-[#6B5137]/15"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+        </button>
+      </div>
+
       {(embedded || (!selectedStop && !selectedShop)) && (
         <p className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#6B5137]/40 bg-[#FBF3DF]/90 px-3 py-1 text-xs italic text-[#4A3826]" style={{ fontFamily: SERIF }}>
-          Drag to explore · right-drag to tilt · tap a stop
+          Drag to move · pinch or +/− to zoom · tap a ?
         </p>
       )}
 
